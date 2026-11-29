@@ -16,12 +16,18 @@ on:
         type: boolean
         default: false
 
+      prepare_build:
+        description: Configure an already uploaded TestFlight build number without uploading again
+        type: string
+        default: ''
+
 permissions:
   contents: read
 
 jobs:
   check:
     name: Build and check iPhone and iPad
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.prepare_build == '' }}
     runs-on: xcode-27
     timeout-minutes: 35
     env:
@@ -61,7 +67,7 @@ jobs:
 
   simulator:
     name: Launch on ${{ matrix.simulator }}
-    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.export_ipa }}
+    if: ${{ github.event_name != 'workflow_dispatch' || (!inputs.export_ipa && inputs.prepare_build == '') }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 10
     strategy:
@@ -153,3 +159,29 @@ jobs:
           path: Hijri-iOS/build/export.*/ipa/Hijri.ipa
           archive: false
           if-no-files-found: warn
+
+  prepare_beta:
+    name: Configure an existing TestFlight build
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.prepare_build != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Configure beta groups and review
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+          EXISTING_BUILD: ${{ inputs.prepare_build }}
+        run: |
+          set -euo pipefail
+          [[ "$EXISTING_BUILD" =~ ^[0-9]+$ ]]
+          umask 077
+          key_dir="$(mktemp -d)"
+          trap 'rm -rf "$key_dir"' EXIT
+          export ASC_KEY_PATH="$key_dir/AuthKey_${ASC_KEY_ID}.p8"
+          printf '%s\n' "$ASC_PRIVATE_KEY" > "$ASC_KEY_PATH"
+          unset ASC_PRIVATE_KEY
+          python3 Hijri-iOS/prepare-testflight.py 6837948866 "$EXISTING_BUILD"
