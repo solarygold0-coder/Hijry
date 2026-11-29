@@ -66,7 +66,11 @@ def main():
             raise SystemExit("Apple is still processing the uploaded build. Retry beta setup after processing completes.")
         time.sleep(30)
     build_id = build["id"]
-    request("PATCH", "/v1/builds/" + build_id, {"data": {"type": "builds", "id": build_id, "attributes": {"usesNonExemptEncryption": False}}})
+    encryption = build["attributes"].get("usesNonExemptEncryption")
+    if encryption is None:
+        request("PATCH", "/v1/builds/" + build_id, {"data": {"type": "builds", "id": build_id, "attributes": {"usesNonExemptEncryption": False}}})
+    elif encryption is not False:
+        raise SystemExit("Review the uploaded build's non-exempt encryption declaration before distribution")
     instructions = "تحديث 5.56 لأجهزة iPhone وiPad. يرجى تجربة الثيمات الخمسة والسبينر وزر تاريخ اليوم وبطاقات العمر والفرق بين تاريخين، ومهام الرواتب والصيام والمواعيد والطقس والويدجت."
     for localization in request("GET", f"/v1/builds/{build_id}/betaBuildLocalizations")["data"]:
         request("PATCH", "/v1/betaBuildLocalizations/" + localization["id"], {"data": {"type": "betaBuildLocalizations", "id": localization["id"], "attributes": {"whatsNew": instructions}}})
