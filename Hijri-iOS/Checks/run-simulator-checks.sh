@@ -33,17 +33,22 @@ else
     set -- 'iPhone 18 Pro Max' 'iPad Pro 13-inch (M5)'
 fi
 for model in "$@"; do
-    selection="$(xcrun simctl list -j | python3 Checks/simulator-destination.py "$model" "$sdk")"
+    printf 'Looking up simulator for %s\n' "$model"
+    selection="$(python3 -c 'import subprocess; subprocess.run(["xcrun", "simctl", "list", "-j"], check=True, timeout=45)' |
+        python3 Checks/simulator-destination.py "$model" "$sdk")"
     IFS=' ' read -r simulator runtime state device_type <<<"$selection"
     printf 'Checking %s using %s\n' "$model" "$runtime"
     if [[ "$simulator" == uncreated || "${HIJRI_FRESH_SIMULATORS:-0}" == 1 ]]; then
-        fresh_simulator="$(xcrun simctl create "Hijri check - $model" "$device_type" "$runtime")"
+        printf 'Creating simulator for %s\n' "$model"
+        fresh_simulator="$(python3 -c 'import subprocess, sys; subprocess.run(["xcrun", "simctl", "create", *sys.argv[1:]], check=True, timeout=75)' \
+            "Hijri check - $model" "$device_type" "$runtime")"
         simulator="$fresh_simulator"
         state=Shutdown
     fi
     if [[ "$state" == Shutdown ]]; then
         active_simulator="$simulator"
     fi
+    printf 'Booting or connecting to simulator %s (%s)\n' "$simulator" "$state"
     python3 - "$simulator" "$state" "$app" "$bundle_id" <<'PYTHON'
 import subprocess
 import sys
