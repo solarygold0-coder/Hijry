@@ -70,6 +70,17 @@ struct PreferencesScreen: View {
                         .font(.subheadline)
                 }
             }
+            DesignCard {
+                VStack(alignment: .leading, spacing: 8) {
+                    Label(tr("الحقوق والخصوصية", "Credits and privacy"), systemImage: "hand.raised")
+                        .font(.headline)
+                    Text(tr("طُوّر التطبيق بمساعدة الذكاء الاصطناعي. يستند التاريخ الهجري إلى تقويم أم القرى، وتأتي بيانات الطقس من Apple Weather.", "The app was developed with AI assistance. Hijri dates use the Umm al-Qura calendar, and weather data comes from Apple Weather."))
+                        .font(.subheadline)
+                    Link(tr("البيانات والأذونات والخصوصية", "Data, permissions, and privacy"),
+                         destination: URL(string: "https://github.com/solarygold0-coder/Hijry/blob/main/HIJRY-PRIVACY.md")!)
+                        .foregroundStyle(Color(uiColor: .systemBlue))
+                }
+            }
         }
         .sheet(isPresented: $permissions) { PermissionsScreen() }
         .sheet(isPresented: $fasting) { if let table = UmmAlQura.bundled { FastingScreen(table: table) } }

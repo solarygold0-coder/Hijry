@@ -18,6 +18,22 @@ struct CalendarParity {
         precondition(table.convert(end, in: calendar.timeZone)?.day == lastDay)
         precondition(table.convert(calendar.date(byAdding: .day, value: 1, to: end)!, in: calendar.timeZone) == nil)
 
+        var checkedBoundaries = 0
+        for year in UmmAlQura.years {
+            for month in 1...12 {
+                let length = table.monthLength(year: year, month: month)
+                precondition((29...30).contains(length))
+                for number in [1, length] {
+                    let date = table.date(year: year, month: month, day: number, in: calendar.timeZone)!
+                    let result = table.convert(date, in: calendar.timeZone)!
+                    precondition(result.year == year && result.month == month && result.day == number)
+                    checkedBoundaries += 1
+                }
+                precondition(table.date(year: year, month: month, day: length + 1, in: calendar.timeZone) == nil)
+            }
+        }
+        print("Checked \(checkedBoundaries) Hijri month boundary conversions")
+
         let hijriSpanStart = table.date(year: 1448, month: 1, day: 28, in: calendar.timeZone)!
         let hijriSpanEnd = table.date(year: 1448, month: 2, day: 2, in: calendar.timeZone)!
         let span = table.duration(from: hijriSpanEnd, to: hijriSpanStart, in: calendar.timeZone)!

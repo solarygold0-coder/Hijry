@@ -5,11 +5,21 @@ import WidgetKit
 struct HijriDayEntry: TimelineEntry {
     let date: Date
     let label: String
+    let gregorianLabel: String
 
     init(date: Date) {
         self.date = date
-        if let day = UmmAlQura.bundled?.convert(date) {
-            label = "\(day.day) \(UmmAlQura.months[day.month - 1]) \(day.year)"
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.locale = Locale(identifier: "ar_SA")
+        calendar.timeZone = .current
+        let parts = calendar.dateComponents([.day, .month, .year], from: date)
+        if let day = parts.day, let month = parts.month, let year = parts.year {
+            gregorianLabel = "\(day) \(calendar.monthSymbols[month - 1]) (\(month)) \(year)"
+        } else {
+            gregorianLabel = "التاريخ الميلادي غير متاح"
+        }
+        if let day = UmmAlQura.bundled?.convert(date, in: calendar.timeZone) {
+            label = "\(day.day) \(UmmAlQura.months[day.month - 1]) (\(day.month)) \(day.year)"
         } else {
             label = "خارج نطاق أم القرى"
         }
@@ -38,8 +48,8 @@ struct HijriWidgetView: View {
         VStack(alignment: .leading, spacing: 5) {
             Label("هجري", systemImage: "calendar").font(.caption).foregroundStyle(.secondary)
             Text(entry.label).font(.headline).minimumScaleFactor(0.75)
-            Text(entry.date, format: .dateTime.weekday(.wide).day().month(.wide))
-                .font(.caption).foregroundStyle(.secondary)
+            Text(entry.gregorianLabel)
+                .font(.caption).minimumScaleFactor(0.75).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .environment(\.locale, Locale(identifier: "ar_SA"))

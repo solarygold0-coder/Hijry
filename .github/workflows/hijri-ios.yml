@@ -67,7 +67,7 @@ jobs:
 
   simulator:
     name: Launch on ${{ matrix.simulator }}
-    if: ${{ github.event_name != 'workflow_dispatch' || (!inputs.export_ipa && inputs.prepare_build == '') }}
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.prepare_build == '' }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 10
     strategy:
@@ -105,7 +105,7 @@ jobs:
   export:
     name: Export signed App Store IPA
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.export_ipa }}
-    needs: check
+    needs: [check, simulator]
     runs-on: xcode-27
     timeout-minutes: 35
     env:
