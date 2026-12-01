@@ -14,5 +14,12 @@ for theme in ["royal", "emerald", "minimal", "lavender", "sky"]:
         "-designTheme", theme, "-appearance", "theme", "-hijri.reference556", "YES",
         "-hijri.permissionGuide556", "YES", "-navigationTop", "NO", "-appLanguage", "ar"], check=True, timeout=45)
     time.sleep(4)
-    subprocess.run(["xcrun", "simctl", "io", device, "screenshot", str(output / (theme + ".png"))], check=True, timeout=30)
+    for attempt in range(2):
+        try:
+            subprocess.run(["xcrun", "simctl", "io", device, "screenshot", str(output / (theme + ".png"))], check=True, timeout=60)
+            break
+        except subprocess.TimeoutExpired:
+            if attempt == 1:
+                raise
+            print(f"Screenshot timed out for {theme}; retrying", flush=True)
 print("Captured five theme screenshots")
