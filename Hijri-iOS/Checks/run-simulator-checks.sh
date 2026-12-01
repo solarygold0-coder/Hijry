@@ -64,7 +64,7 @@ if state == "Shutdown":
 subprocess.Popen(["open", "-a", "Simulator", "--args", "-CurrentDeviceUDID", device],
                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
 try:
-    subprocess.run(["xcrun", "simctl", "bootstatus", device, "-b"], check=True, timeout=180)
+    subprocess.run(["xcrun", "simctl", "bootstatus", device, "-b"], check=True, timeout=420)
 except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
     subprocess.run(["xcrun", "simctl", "list", "devices"], timeout=20)
     raise
