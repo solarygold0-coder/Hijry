@@ -226,7 +226,8 @@ private fun OccasionsContent(modifier: Modifier, today: LocalDate, focusKey: Str
     BoxWithConstraints(modifier.imePadding()) {
     // With the keyboard open on a small phone and a large font, a full-size field and the
     // navigation bar can leave the results no room. Below this height the field drops its
-    // floating label (the placeholder stays) and limits its own font growth.
+    // floating label (the placeholder stays), limits its own font growth and the page
+    // buttons step aside.
     val compact=maxHeight<220.dp
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxWidth().padding(horizontal=12.dp,vertical=if(compact)2.dp else 8.dp)) {
@@ -385,7 +386,9 @@ private fun OccasionsContent(modifier: Modifier, today: LocalDate, focusKey: Str
         }
         }
     }
-    LazyPageButtons(listState)
+    // While space is this short (typically the keyboard is open) the list scrolls by touch;
+    // the page buttons return with the space.
+    if(!compact)LazyPageButtons(listState)
     }
     }
 }
