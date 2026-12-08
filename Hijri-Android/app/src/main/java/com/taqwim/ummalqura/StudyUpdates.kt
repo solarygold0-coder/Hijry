@@ -78,7 +78,9 @@ internal object StudyNotifications {
     }
     fun deliver(c: Context,now: Long=System.currentTimeMillis())=synchronized(OccasionPreferences) {synchronized(StudyStore) inner@{
         val snap=StudyStore.snapshot(c,now);val a=snap.settings.authority ?: return@inner
-        if(!snap.settings.enabled || !OccasionPreferences.enabled(c) || now-snap.checkedAt !in 0..2*3_600_000L || !AppointmentScheduler.allowed(c) || STUDY_KEY in OccasionPreferences.muted(c))return@inner
+        // The app may keep showing recently verified notices while a check fails, but a failed
+        // check must not trigger a new alert.
+        if(!snap.settings.enabled || snap.status=="error" || !OccasionPreferences.enabled(c) || now-snap.checkedAt !in 0..2*3_600_000L || !AppointmentScheduler.allowed(c) || STUDY_KEY in OccasionPreferences.muted(c))return@inner
         val m=c.getSystemService(NotificationManager::class.java)
         if(m.getNotificationChannel(CHANNEL)==null)m.createNotificationChannel(NotificationChannel(CHANNEL,tr("إعلانات الدراسة","School announcements"),NotificationManager.IMPORTANCE_DEFAULT))
         if(m.getNotificationChannel(CHANNEL)?.importance==NotificationManager.IMPORTANCE_NONE)return@inner
