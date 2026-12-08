@@ -319,7 +319,7 @@
 				CURRENT_PROJECT_VERSION = "1";
 				GENERATE_INFOPLIST_FILE = "NO";
 				INFOPLIST_FILE = "HijriWidget/Info.plist";
-				MARKETING_VERSION = "5.73";
+				MARKETING_VERSION = "5.89";
 				PRODUCT_BUNDLE_IDENTIFIER = "$(HIJRI_BUNDLE_ID).widget";
 				PRODUCT_NAME = "HijriWidget";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -339,7 +339,7 @@
 				CURRENT_PROJECT_VERSION = "1";
 				GENERATE_INFOPLIST_FILE = "NO";
 				INFOPLIST_FILE = "HijriWidget/Info.plist";
-				MARKETING_VERSION = "5.73";
+				MARKETING_VERSION = "5.89";
 				PRODUCT_BUNDLE_IDENTIFIER = "$(HIJRI_BUNDLE_ID).widget";
 				PRODUCT_NAME = "HijriWidget";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -398,7 +398,7 @@
 				CURRENT_PROJECT_VERSION = "1";
 				GENERATE_INFOPLIST_FILE = "NO";
 				INFOPLIST_FILE = "Hijri/Info.plist";
-				MARKETING_VERSION = "5.73";
+				MARKETING_VERSION = "5.89";
 				PRODUCT_BUNDLE_IDENTIFIER = "$(HIJRI_BUNDLE_ID)";
 				PRODUCT_NAME = "Hijri";
 				CODE_SIGN_ENTITLEMENTS = "Hijri/Hijri.entitlements";
@@ -418,7 +418,7 @@
 				CURRENT_PROJECT_VERSION = "1";
 				GENERATE_INFOPLIST_FILE = "NO";
 				INFOPLIST_FILE = "Hijri/Info.plist";
-				MARKETING_VERSION = "5.73";
+				MARKETING_VERSION = "5.89";
 				PRODUCT_BUNDLE_IDENTIFIER = "$(HIJRI_BUNDLE_ID)";
 				PRODUCT_NAME = "Hijri";
 				CODE_SIGN_ENTITLEMENTS = "Hijri/Hijri.entitlements";
