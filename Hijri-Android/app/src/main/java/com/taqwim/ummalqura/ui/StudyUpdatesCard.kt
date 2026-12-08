@@ -83,6 +83,7 @@ fun StudyUpdatesSettingsCard() {
                     snap.status=="checking"->tr("جارٍ التحقق من الموقع الرسمي…", "Checking the official website…")
                     snap.status=="error"->tr("تعذر التحقق الآن. قد تُعرض آخر بيانات موثّقة ضمن مدة صلاحيتها.", "Could not verify now. Recent verified results may still be shown.")
                     snap.status!="success"->tr("بانتظار الاتصال والتحقق من المصدر", "Waiting for connection and source check")
+                    StudyPresentation.active(snap).isEmpty() && snap.unresolved>0->tr("رُصد إعلان يحتاج تحققًا من تاريخه. افتح المصدر للتأكد.", "An announcement needs date verification. Open the official source.")
                     StudyPresentation.active(snap).isEmpty()->tr("لم يُرصد إعلان ساري بتاريخ واضح ضمن آخر أخبار الموقع. هذا لا ينفي وجود قرار في قنوات أخرى.", "No active dated announcement found in the website’s latest news. Other channels may carry a decision.")
                     else->tr("إعلانات رُصدت في الموقع الرسمي", "Announcements found on the official website")
                 }

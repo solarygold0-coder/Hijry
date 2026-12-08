@@ -62,7 +62,9 @@ internal object StudySources {
         }
     }
     private val scripts=Regex("<script\\b[^>]*type\\s*=\\s*[\"']application/ld\\+json[\"'][^>]*>(.*?)</script\\s*>",setOf(RegexOption.IGNORE_CASE,RegexOption.DOT_MATCHES_ALL))
-    private fun objects(html: String): List<JSONObject> {
+    private val nextData=Regex("<script\\b[^>]*\\bid\\s*=\\s*[\"']__NEXT_DATA__[\"'][^>]*>(.*?)</script\\s*>",setOf(RegexOption.IGNORE_CASE,RegexOption.DOT_MATCHES_ALL))
+    private val articleTypes=listOf("NewsArticle","Article")
+    private fun objects(html: String,base: URI): List<JSONObject> {
         require(html.length<=2_000_000)
         val out=mutableListOf<JSONObject>()
         fun walk(value: Any?,depth: Int) {
@@ -73,16 +75,41 @@ internal object StudySources {
             }
         }
         scripts.findAll(html).take(20).forEach {runCatching {walk(JSONTokener(it.groupValues[1]).nextValue(),0)}}
-        return out
+        val articles=out.filter {it.optString("@type") in articleTypes}
+        if(base.host.removePrefix("www.")!="spa.gov.sa")return articles
+        return articles+spaArticles(html)
+    }
+    /**
+     * The Saudi Press Agency site is rendered by Next.js and carries its news in __NEXT_DATA__
+     * rather than JSON-LD. Map its Arabic items to the same NewsArticle shape the parser reads.
+     */
+    private fun spaArticles(html: String): List<JSONObject> {
+        val props=runCatching {
+            nextData.find(html)?.groupValues?.get(1)?.let {JSONObject(it).getJSONObject("props").getJSONObject("pageProps")}
+        }.getOrNull() ?: return emptyList()
+        val list=props.optJSONArray("mainNews")
+        val details=props.optJSONObject("newsDetails")?.let {listOf(it)} ?: emptyList()
+        val items=details+(0 until minOf(list?.length() ?: 0,100)).mapNotNull {list?.optJSONObject(it)}
+        val newsId=Regex("N[0-9]{1,15}")
+        return items.mapNotNull {item->
+            val id=item.optString("uuid")
+            if(!newsId.matches(id) || item.optString("locale")!="ar")return@mapNotNull null
+            val seconds=item.optLong("published_at",0)
+            JSONObject().put("@type","NewsArticle").put("url","https://www.spa.gov.sa/ar/$id")
+                .put("headline",item.optString("title"))
+                .put("articleBody",if(item.isNull("content"))"" else item.optString("content"))
+                // An implausible timestamp leaves the date empty, so the item counts as unresolved.
+                .put("datePublished",if(seconds in 1 until 7_258_118_401L)Instant.ofEpochSecond(seconds).toString() else "")
+        }
     }
     private fun plain(text: String)=android.text.Html.fromHtml(text,android.text.Html.FROM_HTML_MODE_LEGACY).toString().replace(Regex("\\s+")," ").trim()
     fun parse(a: EducationAuthority,html: String,url: String,now: Instant): StudyParseResult {
         require(allowed(URI(url)))
         var unresolved=0;var scanned=0
         val found=mutableListOf<StudyAnnouncement>()
-        for(o in objects(html)) {
+        for(o in objects(html,URI(url))) {
             val type=o.optString("@type")
-            if(type !in listOf("NewsArticle","Article"))continue
+            if(type !in articleTypes)continue
             scanned++
             val headline=plain(o.optString("headline")).take(260)
             val body=plain(o.optString("articleBody")).take(6_000)
@@ -108,8 +135,8 @@ internal object StudySources {
     fun candidates(html: String,base: URI): List<String> {
         require(allowed(base) && html.length<=2_000_000)
         val links=mutableListOf<String>()
-        for(o in objects(html)) {
-            if(o.optString("@type") in listOf("NewsArticle","Article")) {
+        for(o in objects(html,base)) {
+            if(o.optString("@type") in articleTypes) {
                 val title=o.optString("headline")
                 if(StudyAnnouncementParser.decision(title)!=null)articleUrl(o.optString("url"))?.let {links.add(it)}
             }
@@ -121,7 +148,8 @@ internal object StudySources {
                 if(allowed(target) && target.host.equals(base.host,true))links.add(target.toString())
             }
         }
-        return links.distinct().take(3)
+        // The index page itself is not an article to follow.
+        return links.distinct().filter {URI(it).path!=base.path}.take(3)
     }
     private fun fetch(c: Context,url: String,deadline: Long): Pair<String,String> {
         var uri=URI(url)
