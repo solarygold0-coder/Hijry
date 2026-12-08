@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.taqwim.ummalqura.OccasionSearchUiTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-11-26T12:06:58.153Z" hostname="70d9f3a39171" time="4.894">
+  <properties/>
+  <testcase name="clearingQueryKeepsSearchOpenAndCloseIsExplicit" classname="com.taqwim.ummalqura.OccasionSearchUiTest" time="4.534"/>
+  <testcase name="openingAndTypingMustNotReplayAnAlreadyHandledOccasionJump" classname="com.taqwim.ummalqura.OccasionSearchUiTest" time="0.36"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

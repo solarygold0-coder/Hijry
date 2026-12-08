@@ -1,0 +1,11 @@
+# Theme contrast correction — 5.5
+
+Root cause: transparent Scaffold introduced in 5.4 could not resolve a content-colour pair from its container. It inherited the outer LocalContentColor (default black), making text without explicit colour dark on dark backgrounds. TaqwimTheme now provides an explicit foreground at the application root, and Scaffold also explicitly sets onBackground.
+
+Custom translucent CardDefaults colours previously inherited a content colour; themed cards now composite their background over the theme surface, render an opaque fill, and explicitly choose readable content (preferred onSurface, adjusted only if needed). This prevents inherited foregrounds and nested transparency changing contrast. Theme colours/designs retained. Weather UI artwork tinted with the theme primary so pale artwork remains distinguishable. Notification sources/logic unchanged.
+
+Enabled controls: outlineVariant measured as low as 1.0–2.0:1 against some surfaces before correction. Outline colour now resolves opaque with >=3.05:1 on surface, surfaceVariant and primaryContainer. Visible picker/selection borders no longer reduce primary alpha. Explicit semantic card borders are respected by all skins. Selected bottom navigation has primary-filled indicator and matching onPrimary icon; top navigation gets an explicit selection underline. Decorative backdrop lines remain subtle.
+
+Validation: six JVM contrast regression tests exercise five themes in both appearances. Standard text pairs >=4.5:1, active-control boundaries >=3:1, selected wheels/navigation, translucent card composites and 101 samples per header gradient segment. Readability fallback targets 4.6:1 for margin. Uses actual Compose ColorScheme values, linearized relative luminance and alpha compositing, rather than alpha-free RGB. Existing 130 date/weather/notification logic tests retained.
+
+A runtime-composition probe could not execute Android Trace in plain JVM and was discarded; do not claim a UI runtime/physical-device test. These numeric/source checks are not a full WCAG conformance certification or screenshot audit. Sources: https://www.w3.org/WAI/WCAG21/Understanding/contrast-minimum and official Scaffold docs https://developer.android.com/reference/kotlin/androidx/compose/material3/Scaffold.composable .

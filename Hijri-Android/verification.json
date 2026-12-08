@@ -1,0 +1,10 @@
+{
+  "version": "5.88",
+  "versionCode": 129,
+  "appointmentLogicTests": 27,
+  "unitTests": 103,
+  "unavailableRobolectricGroups": 0,
+  "lintErrors": 0,
+  "signedRelease": true,
+  "physicalDeviceTested": false
+}
