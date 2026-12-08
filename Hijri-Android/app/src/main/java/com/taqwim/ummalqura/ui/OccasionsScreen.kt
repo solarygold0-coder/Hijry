@@ -73,6 +73,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import com.taqwim.ummalqura.BillKind
 import com.taqwim.ummalqura.CalMode
 import com.taqwim.ummalqura.Cal
@@ -219,13 +223,20 @@ private fun OccasionsContent(modifier: Modifier, today: LocalDate, focusKey: Str
             confirmButton={TextButton(onClick={inspectEvent=null;onSearchFeature("visibility",3)}) {Text(tr("إعدادات المناسبات", "Event settings"))}},
             dismissButton={TextButton(onClick={inspectEvent=null}) {Text(tr("إغلاق", "Close"))}})
     }
-    Column(modifier.imePadding()) {
-        Column(Modifier.fillMaxWidth().padding(horizontal=12.dp,vertical=8.dp)) {
+    BoxWithConstraints(modifier.imePadding()) {
+    // With the keyboard open on a small phone and a large font, a full-size field and the
+    // navigation bar can leave the results no room. Below this height the field drops its
+    // floating label (the placeholder stays) and limits its own font growth.
+    val compact=maxHeight<220.dp
+    Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxWidth().padding(horizontal=12.dp,vertical=if(compact)2.dp else 8.dp)) {
             if(searchOpen) {
+                val density=LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides if(compact)Density(density.density,minOf(density.fontScale,1.3f)) else density) {
                 OutlinedTextField(value=query,onValueChange={query=it.take(120)},
-                    modifier=Modifier.fillMaxWidth().heightIn(min=64.dp).focusRequester(focusRequester),singleLine=true,
-                    label={Text(tr("بحث المناسبات والخصائص", "Search events and features"),maxLines=1,overflow=TextOverflow.Ellipsis)},
-                    placeholder={Text(tr("خاصية أو مناسبة، حتى المخفية", "Feature or event, including hidden items"),maxLines=1,overflow=TextOverflow.Ellipsis)},
+                    modifier=Modifier.fillMaxWidth().heightIn(min=if(compact)48.dp else 64.dp).focusRequester(focusRequester),singleLine=true,
+                    label=if(compact)null else ({Text(tr("بحث المناسبات والخصائص", "Search events and features"),maxLines=1,overflow=TextOverflow.Ellipsis)}),
+                    placeholder={Text(if(compact)tr("بحث المناسبات والخصائص", "Search events and features") else tr("خاصية أو مناسبة، حتى المخفية", "Feature or event, including hidden items"),maxLines=1,overflow=TextOverflow.Ellipsis)},
                     leadingIcon={IconButton(onClick={closeSearch()}) {
                         Icon(painterResource(if(com.taqwim.ummalqura.AppLanguage.isEnglish)R.drawable.ic_chevron_left else R.drawable.ic_chevron_right),
                             contentDescription=tr("إغلاق البحث", "Close search"))
@@ -236,6 +247,7 @@ private fun OccasionsContent(modifier: Modifier, today: LocalDate, focusKey: Str
                     keyboardOptions=KeyboardOptions(imeAction=ImeAction.Search),
                     keyboardActions=KeyboardActions(onSearch={focusManager.clearFocus()}),
                     shape=designShape(16.dp))
+                }
                 LaunchedEffect(active) {if(active)focusRequester.requestFocus()}
 
             } else {
@@ -374,5 +386,6 @@ private fun OccasionsContent(modifier: Modifier, today: LocalDate, focusKey: Str
         }
     }
     LazyPageButtons(listState)
+    }
     }
 }
