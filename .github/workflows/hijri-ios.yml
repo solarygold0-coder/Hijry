@@ -149,7 +149,6 @@ jobs:
             export API_PRIVATE_KEYS_DIR="$key_dir"
             xcrun altool --upload-app --type ios --file "${ipa_files[0]}" \
               --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
-            python3 Hijri-iOS/prepare-testflight.py 6837948866 "$HIJRI_BUILD_NUMBER"
           fi
       - name: Make the signed IPA available for download
         if: always()
