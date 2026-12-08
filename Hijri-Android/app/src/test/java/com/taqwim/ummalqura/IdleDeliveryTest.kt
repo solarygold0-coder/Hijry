@@ -53,14 +53,16 @@ class IdleDeliveryTest {
         assertTrue(c.getSystemService(NotificationManager::class.java).activeNotifications.any {it.tag?.startsWith("weather:tomorrow:")==true})
     }
     @Test fun provisionalOccasionAlarmRetriesUntilTheScanCompletes() {
-        val today=LocalDate.now()
+        // A fixed midday instant: within 30 minutes of the midnight check time the next regular
+        // check correctly comes before the retry, so the real clock made this test fail nightly.
+        val zone=ZoneId.systemDefault();val today=LocalDate.now(zone)
+        val at=today.atTime(12,0).atZone(zone).toInstant();val now=at.toEpochMilli()
         OccasionPreferences.prefs(c).edit().putLong("scan_completed_day",today.minusDays(1).toEpochDay())
             .putInt("scan_minute",0).commit()
-        val now=System.currentTimeMillis()
-        OccasionNotifications.armNext(c)
+        OccasionNotifications.armNext(c,at)
         val retry=BackgroundMaintenance.prefs(c).getLong("occasions_target",0)
         assertTrue(retry in (now+29*60_000L)..(now+31*60_000L))
-        OccasionNotifications.checkNow(c)
+        OccasionNotifications.checkNow(c,at)
         assertEquals(today.toEpochDay(),OccasionPreferences.prefs(c).getLong("scan_completed_day",0))
         val next=BackgroundMaintenance.prefs(c).getLong("occasions_target",0)
         assertTrue(next>retry)
