@@ -15,8 +15,8 @@ android {
         applicationId = "com.taqwim.ummalqura"
         minSdk = 26            // java.time + HijrahChronology (Umm al-Qura)
         targetSdk = 36
-        versionCode = 129
-        versionName = "5.88"
+        versionCode = 131
+        versionName = "5.90"
     }
 
     buildTypes {
