@@ -7,7 +7,9 @@ struct CalendarScreen: View {
     var openOccasions: () -> Void
     var openReminders: () -> Void
     @State private var selected = Date()
+    @State private var displayedToday = DateLabels.calendar.startOfDay(for: Date())
     @State private var editing = false
+    @State private var showsHijriMonth = true
     @AppStorage("designTheme") private var theme = HijriTheme.lavender
     @Environment(\.hijriPalette) private var palette
 
@@ -31,9 +33,24 @@ struct CalendarScreen: View {
                     DateComparisonCard(table: table)
                     if theme.current != .emerald { upcoming(today: context.date) }
                 }
+                StudyUpdatesCard(table: table)
+            }
+            .onChange(of: DateLabels.calendar.startOfDay(for: context.date)) { newDay in
+                if DateLabels.calendar.isDate(selected, inSameDayAs: displayedToday) {
+                    selected = bounded(newDay)
+                }
+                displayedToday = newDay
             }
         }
-        .onAppear { selected = bounded(selected) }
+        .onAppear {
+            let today = DateLabels.calendar.startOfDay(for: Date())
+            if DateLabels.calendar.isDate(selected, inSameDayAs: displayedToday) {
+                selected = bounded(today)
+            } else {
+                selected = bounded(selected)
+            }
+            displayedToday = today
+        }
         .sheet(isPresented: $editing) { DateEditor(table: table, selected: $selected) }
     }
 
@@ -54,13 +71,8 @@ struct CalendarScreen: View {
                 }
             }
         case .sky:
-            weekStrip
-            HStack(spacing: 6) {
-                DesignCard { dateSummary(hijri: true) }
-                DesignCard { dateSummary(hijri: false) }
-            }
-            Button(tr("تاريخ اليوم", "Today")) { selected = bounded(Date()) }.frame(maxWidth: .infinity)
-        case .lavender:
+            monthCalendar
+        case .lavender, .roseSilk:
             DesignCard(padding: 8) { wheels(metallic: true) }
         default:
             wheels(metallic: false)
@@ -93,25 +105,93 @@ struct CalendarScreen: View {
         }.buttonStyle(.plain)
     }
 
-    private var weekStrip: some View {
+    private var monthCalendar: some View {
         let calendar = DateLabels.calendar
-        let index = calendar.component(.weekday, from: selected) - 1
-        let start = calendar.date(byAdding: .day, value: -index, to: selected) ?? selected
-        return DesignCard(padding: 4) {
-            HStack(spacing: 0) {
-                ForEach(0..<7) { offset in
-                    let date = calendar.date(byAdding: .day, value: offset, to: start) ?? start
-                    Button { selected = bounded(date) } label: {
-                        VStack(spacing: 4) {
-                            Text(DateLabels.weekday(date, short: true)).font(.system(size: 10))
-                            Text(String(calendar.component(.day, from: date))).font(.subheadline.bold())
-                        }.frame(maxWidth: .infinity).padding(.vertical, 9)
-                            .background(calendar.isDate(date, inSameDayAs: selected) ? palette.selected : .clear,
-                                        in: RoundedRectangle(cornerRadius: 14))
-                    }.buttonStyle(.plain)
+        let selectedHijri = table.convert(selected, in: calendar.timeZone)
+        let gregorianMonth = calendar.dateInterval(of: .month, for: selected)
+        let hijriStart = selectedHijri.flatMap {
+            table.date(year: $0.year, month: $0.month, day: 1, in: calendar.timeZone)
+        }
+        let start = showsHijriMonth ? hijriStart : gregorianMonth?.start
+        let length = showsHijriMonth
+            ? selectedHijri.map { table.monthLength(year: $0.year, month: $0.month) } ?? 0
+            : calendar.range(of: .day, in: .month, for: selected)?.count ?? 0
+        let monthTitle: String
+        if showsHijriMonth, let selectedHijri {
+            monthTitle = "\(domain(UmmAlQura.months[selectedHijri.month - 1])) \(selectedHijri.year)"
+        } else {
+            let formatter = DateFormatter()
+            formatter.calendar = calendar
+            formatter.timeZone = calendar.timeZone
+            formatter.locale = Locale(identifier: tr("ar_SA", "en_US"))
+            formatter.setLocalizedDateFormatFromTemplate("LLLL y")
+            monthTitle = formatter.string(from: selected)
+        }
+        let leading = start.map { calendar.component(.weekday, from: $0) - 1 } ?? 0
+        let previous = start.flatMap { calendar.date(byAdding: .day, value: -1, to: $0) }
+        let following = start.flatMap { calendar.date(byAdding: .day, value: length, to: $0) }
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 2), count: 7)
+        return DesignCard(padding: 8) {
+            VStack(spacing: 8) {
+                Picker(tr("عرض الشهر", "Month calendar"), selection: $showsHijriMonth) {
+                    Text(tr("هجري", "Hijri")).tag(true)
+                    Text(tr("ميلادي", "Gregorian")).tag(false)
+                }.pickerStyle(.segmented)
+                HStack {
+                    monthNavigation(previous, title: tr("الشهر السابق", "Previous month"), icon: "chevron.backward")
+                    Spacer()
+                    Button { editing = true } label: {
+                        Text(monthTitle).font(.subheadline.bold())
+                    }
+                    .accessibilityHint(tr("اختيار التاريخ", "Choose date"))
+                    Spacer()
+                    monthNavigation(following, title: tr("الشهر التالي", "Next month"), icon: "chevron.forward")
                 }
+                LazyVGrid(columns: columns, spacing: 3) {
+                    ForEach(Array(calendar.veryShortStandaloneWeekdaySymbols.enumerated()), id: \.offset) { entry in
+                        Text(entry.element).font(.caption.bold())
+                    }
+                    ForEach(0..<leading, id: \.self) { _ in Color.clear.frame(height: 1) }
+                    ForEach(0..<length, id: \.self) { offset in
+                        if let start, let date = calendar.date(byAdding: .day, value: offset, to: start),
+                           let hijri = table.convert(date, in: calendar.timeZone) {
+                            let gregorian = calendar.component(.day, from: date)
+                            let isToday = calendar.isDateInToday(date)
+                            let isSelected = calendar.isDate(date, inSameDayAs: selected)
+                            Button { selected = date } label: {
+                                VStack(spacing: 1) {
+                                    Text(String(showsHijriMonth ? hijri.day : gregorian)).font(.subheadline.bold())
+                                    Text(String(showsHijriMonth ? gregorian : hijri.day)).font(.caption2)
+                                }
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                                .foregroundStyle(isToday && !isSelected ? palette.onAccent : palette.ink)
+                                .background(isSelected ? palette.selected : isToday ? palette.accent : .clear,
+                                            in: RoundedRectangle(cornerRadius: 8))
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(DateLabels.date(date, hijri: showsHijriMonth, table: table))
+                            .accessibilityAddTraits(isSelected ? .isSelected : [])
+                        } else {
+                            Color.clear.frame(height: 44)
+                        }
+                    }
+                }
+                dateSummary(hijri: true)
+                dateSummary(hijri: false)
+                Button(tr("تاريخ اليوم", "Today")) { selected = bounded(Date()) }
             }
         }
+    }
+
+    private func monthNavigation(_ date: Date?, title: String, icon: String) -> some View {
+        let available = date.map { table.convert($0, in: DateLabels.calendar.timeZone) != nil } ?? false
+        return Button {
+            if let date { selected = bounded(date) }
+        } label: {
+            Image(systemName: icon).frame(width: 44, height: 44)
+        }
+        .accessibilityLabel(title)
+        .disabled(!available)
     }
 
     private func upcoming(today: Date) -> some View {

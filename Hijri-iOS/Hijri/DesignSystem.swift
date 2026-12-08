@@ -2,9 +2,9 @@ import SwiftUI
 import UIKit
 
 enum HijriTheme: String, CaseIterable, Identifiable {
-    case royal, emerald, minimal, lavender, sky
+    case royal, emerald, minimal, lavender, sky, roseSilk
     case paper, aurora
-    static let allCases: [HijriTheme] = [.royal, .emerald, .minimal, .lavender, .sky]
+    static let allCases: [HijriTheme] = [.royal, .emerald, .minimal, .lavender, .sky, .roseSilk]
     var id: Self { self }
     var current: Self { self == .paper ? .minimal : self == .aurora ? .lavender : self }
     var title: String {
@@ -13,6 +13,7 @@ enum HijriTheme: String, CaseIterable, Identifiable {
         case .emerald: return tr("زمردي نباتي", "Botanical Emerald")
         case .minimal: return tr("مبسّط تحريري", "Editorial Minimal")
         case .lavender: return tr("شفق زجاجي", "Glass Twilight")
+        case .roseSilk: return tr("حرير وردي", "Rose Silk")
         default: return tr("سماء عائمة", "Floating Sky")
         }
     }
@@ -21,7 +22,7 @@ enum HijriTheme: String, CaseIterable, Identifiable {
         case .royal: return tr("عجلتان منفصلتان وبطاقات مشطوفة", "Separate date wheels and cut-corner cards")
         case .emerald: return tr("المناسبة والموعد أولًا، ثم عجلتا التاريخ", "Events and appointments above the date wheels")
         case .minimal: return tr("تاريخان مختصران وإدخال تاريخ الميلاد", "Compact dates and birth-date entry")
-        case .lavender: return tr("العجلتان داخل بطاقة واحدة", "Both date wheels in one card")
+        case .lavender, .roseSilk: return tr("العجلتان داخل بطاقة واحدة", "Both date wheels in one card")
         default: return tr("شريط أسبوع وبطاقتا التاريخ جنبًا إلى جنب", "Week strip and side-by-side dates")
         }
     }
@@ -31,7 +32,7 @@ enum HijriTheme: String, CaseIterable, Identifiable {
         case .royal: return 8
         case .emerald: return 20
         case .minimal: return 0
-        case .lavender: return 24
+        case .lavender, .roseSilk: return 24
         default: return 28
         }
     }
@@ -108,6 +109,8 @@ struct ThemePalette {
         case (.minimal, false): shades = [0xF5F3EF,0xFAF9F6,0x1C1C1D,0x202023,0xE7E3DE]
         case (.lavender, true): shades = [0x1E2730,0x2C353F,0xF4F2F8,0xD5C0F3,0x514369]
         case (.lavender, false): shades = [0xF5EEFF,0xFCF8FF,0x29203D,0x5D368F,0xEADCFB]
+        case (.roseSilk, true): shades = [0x26111C,0x3A1B2D,0xFFE8F1,0xFF9DBD,0x53283D]
+        case (.roseSilk, false): shades = [0xF8DBDF,0xFFF0F2,0x471228,0x9C2454,0xF5C2D0]
         case (_, true): shades = [0x101E38,0x192D4A,0xEBF4FF,0xB0D6FF,0x273E62]
         default: shades = [0xEDF5FF,0xFBFDFF,0x1B315A,0x2457A1,0xDBEAFF]
         }

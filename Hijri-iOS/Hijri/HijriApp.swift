@@ -62,6 +62,9 @@ struct HijriApp: App {
             await extras.refreshAndWait()
             let weatherAlerts = await weather.alerts
             if weatherAlerts { await weather.refresh() }
+            if let table = UmmAlQura.bundled {
+                await StudyNotifications.refreshInBackground(table: table)
+            }
         }
     }
 }
@@ -239,10 +242,21 @@ private struct ReminderScreen: View {
     @State private var notes = ""
     @State private var notify = true
     @AppStorage("hijri.reminderTone") private var toneID = ""
-    @State private var date = Date().addingTimeInterval(3600)
+    @State private var date = Self.suggestedDate()
     @State private var busy = false
     @State private var recurrence: ReminderRepeat = .once
-    @State private var weekdays = Set(1...7)
+    @State private var excludesWeekdays = false
+    @State private var excludedDays: Set<Int> = []
+    private let weekdaySymbols = Calendar.autoupdatingCurrent.shortWeekdaySymbols
+
+    private var allowedDays: Set<Int> { Set(1...7).subtracting(excludedDays) }
+    private var usesWeekdayExceptions: Bool { recurrence == .daily && excludesWeekdays }
+
+    private static func suggestedDate(now: Date = Date(), calendar: Calendar = .autoupdatingCurrent) -> Date {
+        guard let suggested = calendar.date(byAdding: .hour, value: 1, to: now),
+              calendar.isDate(suggested, inSameDayAs: now) else { return now }
+        return suggested
+    }
     var body: some View {
         DesignPage(title: tr("مواعيدي", "Appointments")) {
             DesignCard {
@@ -254,18 +268,26 @@ private struct ReminderScreen: View {
                         .environment(\.calendar, Calendar(identifier: .gregorian))
                     Picker(tr("التكرار", "Repeat"), selection: $recurrence) { ForEach(ReminderRepeat.allCases) { Text($0.title).tag($0) } }
                     if recurrence == .daily {
-                        Text(tr("يوميًا ما عدا الأيام غير المحددة", "Repeat on selected weekdays")).font(.caption)
+                        Toggle(tr("يوميًا ما عدا", "Daily except"), isOn: $excludesWeekdays)
+                    }
+                    if usesWeekdayExceptions {
+                        Text(tr("حدّد الأيام المستثناة", "Select days to exclude")).font(.caption)
                         HStack(spacing: 3) {
                             ForEach(1...7, id: \.self) { day in
                                 Button {
-                                    if weekdays.contains(day) { weekdays.remove(day) } else { weekdays.insert(day) }
+                                    if excludedDays.contains(day) { excludedDays.remove(day) } else { excludedDays.insert(day) }
                                 } label: {
                                     VStack(spacing: 4) {
-                                        Text(Calendar.current.shortWeekdaySymbols[day - 1]).font(.system(size: 10))
-                                        Image(systemName: weekdays.contains(day) ? "checkmark.circle.fill" : "xmark.circle")
+                                        Text(weekdaySymbols[day - 1]).font(.system(size: 10))
+                                        Image(systemName: excludedDays.contains(day) ? "checkmark.circle.fill" : "circle")
                                     }.frame(maxWidth: .infinity, minHeight: 44)
-                                }.buttonStyle(.plain).accessibilityValue(weekdays.contains(day) ? tr("مفعّل", "Enabled") : tr("متوقف", "Disabled"))
+                                }.buttonStyle(.plain).accessibilityValue(excludedDays.contains(day) ? tr("مستثنى", "Excluded") : tr("يوم رنين", "Rings"))
                             }
+                        }
+                        if !allowedDays.isEmpty {
+                            Text(tr("أيام التنبيه", "Alert days") + " · " +
+                                 allowedDays.sorted().map { weekdaySymbols[$0 - 1] }.joined(separator: " · "))
+                                .font(.caption)
                         }
                     }
                     Toggle(tr("التنبيه عند الموعد", "Notify at appointment time"), isOn: $notify)
@@ -281,11 +303,17 @@ private struct ReminderScreen: View {
                         Task {
                             if await reminders.add(title: title, notes: notes, date: date, recurrence: recurrence,
                                                    tone: ReminderTone(rawValue: toneID), notify: notify,
-                                                   weekdays: recurrence == .daily ? weekdays : nil) { title = ""; notes = "" }
+                                                   weekdays: usesWeekdayExceptions ? allowedDays : nil) {
+                                title = ""
+                                notes = ""
+                                date = Self.suggestedDate()
+                                excludesWeekdays = false
+                                excludedDays = []
+                            }
                             busy = false
                         }
                     }.buttonStyle(RaisedButtonStyle()).frame(maxWidth: .infinity)
-                        .disabled(busy || title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || (recurrence == .daily && weekdays.isEmpty))
+                        .disabled(busy || title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || (usesWeekdayExceptions && (excludedDays.isEmpty || allowedDays.isEmpty)))
                 }
             }
             if reminders.entries.isEmpty {
