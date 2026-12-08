@@ -54,9 +54,9 @@ class AlarmActivity: ComponentActivity() {
                     else window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 }
                 BackHandler {AlarmRingingService.control(this,AlarmRingingService.MUTE,current.token);finish()}
-                val prefs=getSharedPreferences("settings",MODE_PRIVATE)
-                val design=com.taqwim.ummalqura.DesignTheme.fromId(prefs.getString("design_theme",null))
-                val dark=when(prefs.getString("appearance","theme")) {
+                val prefs=remember {appearancePreferences()}
+                val design=com.taqwim.ummalqura.DesignTheme.fromId(prefs?.getString("design_theme",null))
+                val dark=when(prefs?.getString("appearance","theme") ?: "theme") {
                     "light"->false;"dark"->true;"theme"->design.prefersDark;else->androidx.compose.foundation.isSystemInDarkTheme()
                 }
                 SideEffect {WindowCompat.getInsetsController(window,window.decorView).apply {isAppearanceLightStatusBars=!dark;isAppearanceLightNavigationBars=!dark}}
@@ -69,6 +69,15 @@ class AlarmActivity: ComponentActivity() {
         }
     }
     override fun onNewIntent(intent: android.content.Intent) {super.onNewIntent(intent);setIntent(intent);token=intent.getStringExtra("token")}
+    /**
+     * Appearance settings live in credential-encrypted storage, which throws until the first
+     * unlock after a restart. This screen is direct-boot aware, so a locked phone keeps the
+     * default design instead of crashing while the alarm rings.
+     */
+    private fun appearancePreferences(): android.content.SharedPreferences? =
+        if(getSystemService(android.os.UserManager::class.java).isUserUnlocked)
+            runCatching {getSharedPreferences("settings",MODE_PRIVATE)}.getOrNull()
+        else null
 }
 @Composable
 private fun AlarmSurface(ring: RingingAlarm,action: (String)->Unit) {
