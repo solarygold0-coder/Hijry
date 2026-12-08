@@ -1,0 +1,103 @@
+name: Hijri Android
+
+on:
+  pull_request:
+    paths:
+      - 'Hijri-Android/**'
+      - '.github/workflows/hijri-android.yml'
+  workflow_dispatch:
+    inputs:
+      sign_release:
+        description: Build the signed APK and Play bundle with the release key (needs the repository secrets)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hijri-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Unit tests, lint and release build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: Hijri-Android
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - name: Install Android SDK 36 and Build Tools 36.1.0
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.1.0" > /dev/null
+      - name: Unit tests, lint and unsigned release build
+        run: ./gradlew --no-daemon testReleaseUnitTest lintRelease assembleRelease
+      - name: Keep test and lint reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hijri-android-reports
+          path: |
+            Hijri-Android/app/build/reports/
+            Hijri-Android/app/build/test-results/
+          if-no-files-found: ignore
+
+  release:
+    name: Signed APK and Play bundle
+    needs: check
+    if: github.event_name == 'workflow_dispatch' && inputs.sign_release
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: Hijri-Android
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - name: Install Android SDK 36 and Build Tools 36.1.0
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.1.0" > /dev/null
+      - name: Restore the release key from repository secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.HIJRI_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.HIJRI_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$KEYSTORE_BASE64" || -z "$KEYSTORE_PASSWORD" ]]; then
+            echo "::error::Add HIJRI_KEYSTORE_BASE64 and HIJRI_KEYSTORE_PASSWORD under Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          umask 077
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/hijri-release.jks"
+          printf '%s' "$KEYSTORE_PASSWORD" > "$RUNNER_TEMP/hijri-password.txt"
+      - name: Build, sign and verify (refused unless the certificate matches the published app)
+        env:
+          HIJRI_KEYSTORE: ${{ runner.temp }}/hijri-release.jks
+          HIJRI_KEYSTORE_PASSWORD_FILE: ${{ runner.temp }}/hijri-password.txt
+        run: |
+          python3 build_signed.py
+          python3 build_bundle.py
+      - name: Remove the release key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/hijri-release.jks" "$RUNNER_TEMP/hijri-password.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hijri-android-signed
+          path: |
+            Hijri-Android/Hijri-*.apk
+            Hijri-Android/Hijri-*.aab
+          if-no-files-found: error
+          retention-days: 14
