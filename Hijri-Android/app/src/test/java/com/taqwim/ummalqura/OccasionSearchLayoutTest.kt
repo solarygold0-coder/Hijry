@@ -66,7 +66,8 @@ class OccasionSearchLayoutTest {
         val list=compose.onNode(hasScrollToIndexAction()).fetchSemanticsNode().boundsInRoot
         val density=RuntimeEnvironment.getApplication().resources.displayMetrics.density
         assertTrue("Search field is vertically clipped: $field",field.height>=48*density)
-        assertTrue("Results list collapsed below header: $list",list.height>=48*density)
+        val nav=compose.onNode(hasTestTag("design-navigation"),useUnmergedTree=true).fetchSemanticsNode().boundsInRoot
+        assertTrue("Results list collapsed below header: list=$list field=$field navigation=$nav viewport=${viewport.value}dp density=$density",list.height>=48*density)
         assertTrue("Results overlap search: field=$field list=$list",list.top>=field.bottom-1)
         compose.onNode(hasSetTextAction()).assertTextContains("رمضان")
     }
