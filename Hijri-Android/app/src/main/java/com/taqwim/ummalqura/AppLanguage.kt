@@ -45,6 +45,8 @@ internal enum class AppLanguage(val tag: String, val nativeName: String) {
 class HijriApplication : Application() {
     override fun onCreate() {
         super.onCreate()
+        // Install before any receiver, job or service runs so background crashes are kept too.
+        CrashReporter.install(this)
         AppLanguage.initialize(this)
     }
 }
