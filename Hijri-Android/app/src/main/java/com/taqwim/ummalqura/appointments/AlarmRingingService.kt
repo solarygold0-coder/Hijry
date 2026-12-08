@@ -60,7 +60,7 @@ class AlarmRingingService: Service(),SensorEventListener {
     override fun onStartCommand(intent: Intent?,flags: Int,startId: Int): Int {
         lastStartId=startId
         val a=AppointmentStore.all(this).firstOrNull {it.id==intent?.getStringExtra("id") && it.revision==intent.getLongExtra("revision",-1) && it.notify}
-        if(a==null) {if(state.value==null)stopSelfResult(lastStartId);return START_NOT_STICKY}
+        if(a==null) {if(state.value==null)stopWithoutRinging();return START_NOT_STICKY}
         val event=intent!!.getLongExtra("event",0);val offset=intent.getIntExtra("offset",0)
         if(state.value?.let {it.appointment.id==a.id && it.event==event && it.offset==offset}==true ||
             queue.any {it.appointment.id==a.id && it.event==event && it.offset==offset})return START_NOT_STICKY
@@ -68,11 +68,30 @@ class AlarmRingingService: Service(),SensorEventListener {
         if(state.value==null)begin(ring) else queue.addLast(ring)
         return START_NOT_STICKY
     }
-    private fun notification(ring: RingingAlarm,update: Boolean=false): Notification {
+    private fun ensureChannel() {
         val nm=getSystemService(NotificationManager::class.java)
         if(nm.getNotificationChannel(CHANNEL)==null)nm.createNotificationChannel(NotificationChannel(CHANNEL,tr("المنبّه وشاشة القفل", "Alarm and lock screen"),NotificationManager.IMPORTANCE_HIGH).apply {
             setSound(null,null);enableVibration(false);lockscreenVisibility=Notification.VISIBILITY_PRIVATE
         })
+    }
+    /**
+     * The service is started with startForegroundService(); stopping it before startForeground()
+     * makes the system crash the app. When the appointment was deleted or edited just as its
+     * alarm fired, enter the foreground with a silent notice and leave at once.
+     */
+    private fun stopWithoutRinging() {
+        runCatching {
+            ensureChannel()
+            val quiet=NotificationCompat.Builder(this,CHANNEL).setSmallIcon(R.drawable.ic_calendar)
+                .setContentTitle(tr("منبّه هجري", "Hijri alarm")).setSilent(true)
+                .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).build()
+            if(Build.VERSION.SDK_INT>=29)startForeground(NOTICE,quiet,ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+            else startForeground(NOTICE,quiet)
+        }.onFailure {android.util.Log.w("HijriAlarm","Cannot acknowledge a removed alarm",it)}
+        stopForeground(STOP_FOREGROUND_REMOVE);stopSelfResult(lastStartId)
+    }
+    private fun notification(ring: RingingAlarm,update: Boolean=false): Notification {
+        ensureChannel()
         val show=PendingIntent.getActivity(this,0,Intent(this,AlarmActivity::class.java)
             .setData(Uri.parse("hijri://ring/${ring.token}")).putExtra("token",ring.token)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
