@@ -2,6 +2,7 @@
 """Choose an available simulator for the requested model and Xcode SDK."""
 
 import json
+import re
 import sys
 
 
@@ -33,9 +34,15 @@ def select(catalog, model, sdk):
         for device in devices:
             if device["name"] == model and device["isAvailable"]:
                 return device["udid"], runtime["identifier"], device["state"], device_type
-    # Hosted runners do not pre-create every supported model. Create the exact
-    # requested device with a runtime inside its declared compatibility range.
+    # Device-specific runtime images can share the generic runtime version.
+    # Use their explicit supported-device list, when supplied, before creating.
     for runtime in runtimes:
+        supported = runtime.get("supportedDeviceTypes")
+        if supported:
+            if not any(item.get("identifier") == device_type for item in supported):
+                continue
+        elif not re.fullmatch(r"com\.apple\.CoreSimulator\.SimRuntime\.iOS-\d+(?:-\d+){0,2}", runtime["identifier"]):
+            continue
         major, minor, patch = version(runtime["version"])
         encoded = (major << 16) | (minor << 8) | patch
         if device_info.get("minRuntimeVersion", 0) <= encoded <= device_info.get("maxRuntimeVersion", 0xFFFFFFFF):
