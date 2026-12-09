@@ -1,0 +1,22 @@
+# Build output
+build/
+.gradle/
+.kotlin/
+*.apk
+*.aab
+*.idsig
+
+# Local machine settings
+local.properties
+.idea/
+*.iml
+
+# Signing material must never be committed
+signing/
+*.jks
+*.keystore
+*.p12
+password.txt
+
+# Preview-only test key (see preview-signing/README-AR.md) is the single allowed exception
+!preview-signing/preview.jks

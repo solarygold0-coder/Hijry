@@ -1,0 +1,58 @@
+name: Hijri Plus
+
+on:
+  push:
+    branches: ['claude/hijri-plus']
+    paths:
+      - 'Hijri-Plus/**'
+      - '.github/workflows/hijri-plus.yml'
+  pull_request:
+    paths:
+      - 'Hijri-Plus/**'
+      - '.github/workflows/hijri-plus.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hijri-plus-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Tests, lint and installable APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: Hijri-Plus
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - name: Install Android SDK 36 and Build Tools 36.1.0
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.1.0" > /dev/null
+      - name: Unit and screen tests, lint, release APK
+        run: ./gradlew --no-daemon testReleaseUnitTest lintRelease assembleRelease
+      - name: Name the APK
+        run: cp app/build/outputs/apk/release/app-release.apk "Hijri-Plus-$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts).apk"
+      - name: Keep the APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Hijri-Plus-APK
+          path: Hijri-Plus/Hijri-Plus-*.apk
+          retention-days: 30
+      - name: Keep test and lint reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hijri-plus-reports
+          path: |
+            Hijri-Plus/app/build/reports/
+            Hijri-Plus/app/build/test-results/

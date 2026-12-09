@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">هجري+</string>
+    <string name="widget_name">تاريخ اليوم</string>
+    <string name="widget_description">التاريخ الهجري والميلادي لليوم</string>
+</resources>

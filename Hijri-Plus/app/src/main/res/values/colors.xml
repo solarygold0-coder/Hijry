@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand_green">#0B6E4F</color>
+    <color name="brand_gold">#E0B23A</color>
+    <color name="window">#F7FAF7</color>
+    <color name="widget_surface">#F2FFFFFF</color>
+    <color name="widget_primary">#0B6E4F</color>
+    <color name="widget_accent">#0B6E4F</color>
+    <color name="widget_secondary">#4E6357</color>
+</resources>
