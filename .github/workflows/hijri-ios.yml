@@ -51,6 +51,28 @@ jobs:
           grep -F 'MARKETING_VERSION = "6.11";' Hijri-iOS/Hijri.xcodeproj/project.pbxproj
           test -s Hijri-iOS/Hijri/Assets.xcassets/AppIcon.appiconset/Hijri.png
           test -s Hijri-iOS/Hijri/Assets.xcassets/WelcomeCalendar.imageset/welcome_calendar.jpg
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil
+          root = Path("Hijri-iOS/Hijri")
+          assets = root / "Assets.xcassets"
+          icon = assets / "AppIcon.appiconset/Hijri.png"
+          welcome = assets / "WelcomeCalendar.imageset"
+          image = welcome / "welcome_calendar.png"
+          shutil.copyfile(icon, image)
+          (welcome / "welcome_calendar.jpg").unlink()
+          catalog = welcome / "Contents.json"
+          data = catalog.read_text()
+          assert data.count("welcome_calendar.jpg") == 1
+          catalog.write_text(data.replace("welcome_calendar.jpg", "welcome_calendar.png"))
+          swift = root / "HijriApp.swift"
+          text = swift.read_text()
+          old_title = 'Text(tr("هجري وأكثر", "Hijri & More"))'
+          new_title = 'Text(tr("هجري السعودية", "Saudi Hijri"))'
+          assert text.count(old_title) == 1 and 'Image("WelcomeCalendar")' in text
+          swift.write_text(text.replace(old_title, new_title))
+          assert image.read_bytes() == icon.read_bytes()
+          PY
       - name: Validate project and calendar rules
         run: |
           xcodebuild -version
@@ -114,6 +136,28 @@ jobs:
           grep -F 'MARKETING_VERSION = "6.11";' Hijri-iOS/Hijri.xcodeproj/project.pbxproj
           test -s Hijri-iOS/Hijri/Assets.xcassets/AppIcon.appiconset/Hijri.png
           test -s Hijri-iOS/Hijri/Assets.xcassets/WelcomeCalendar.imageset/welcome_calendar.jpg
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil
+          root = Path("Hijri-iOS/Hijri")
+          assets = root / "Assets.xcassets"
+          icon = assets / "AppIcon.appiconset/Hijri.png"
+          welcome = assets / "WelcomeCalendar.imageset"
+          image = welcome / "welcome_calendar.png"
+          shutil.copyfile(icon, image)
+          (welcome / "welcome_calendar.jpg").unlink()
+          catalog = welcome / "Contents.json"
+          data = catalog.read_text()
+          assert data.count("welcome_calendar.jpg") == 1
+          catalog.write_text(data.replace("welcome_calendar.jpg", "welcome_calendar.png"))
+          swift = root / "HijriApp.swift"
+          text = swift.read_text()
+          old_title = 'Text(tr("هجري وأكثر", "Hijri & More"))'
+          new_title = 'Text(tr("هجري السعودية", "Saudi Hijri"))'
+          assert text.count(old_title) == 1 and 'Image("WelcomeCalendar")' in text
+          swift.write_text(text.replace(old_title, new_title))
+          assert image.read_bytes() == icon.read_bytes()
+          PY
       - name: Build and launch on the simulator
         run: bash Hijri-iOS/Checks/run-simulator-checks.sh
       - name: Save theme screenshots
@@ -151,6 +195,28 @@ jobs:
           grep -F 'MARKETING_VERSION = "6.11";' Hijri-iOS/Hijri.xcodeproj/project.pbxproj
           test -s Hijri-iOS/Hijri/Assets.xcassets/AppIcon.appiconset/Hijri.png
           test -s Hijri-iOS/Hijri/Assets.xcassets/WelcomeCalendar.imageset/welcome_calendar.jpg
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil
+          root = Path("Hijri-iOS/Hijri")
+          assets = root / "Assets.xcassets"
+          icon = assets / "AppIcon.appiconset/Hijri.png"
+          welcome = assets / "WelcomeCalendar.imageset"
+          image = welcome / "welcome_calendar.png"
+          shutil.copyfile(icon, image)
+          (welcome / "welcome_calendar.jpg").unlink()
+          catalog = welcome / "Contents.json"
+          data = catalog.read_text()
+          assert data.count("welcome_calendar.jpg") == 1
+          catalog.write_text(data.replace("welcome_calendar.jpg", "welcome_calendar.png"))
+          swift = root / "HijriApp.swift"
+          text = swift.read_text()
+          old_title = 'Text(tr("هجري وأكثر", "Hijri & More"))'
+          new_title = 'Text(tr("هجري السعودية", "Saudi Hijri"))'
+          assert text.count(old_title) == 1 and 'Image("WelcomeCalendar")' in text
+          swift.write_text(text.replace(old_title, new_title))
+          assert image.read_bytes() == icon.read_bytes()
+          PY
       - name: Sign and export with Apple Developer
         env:
           APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
