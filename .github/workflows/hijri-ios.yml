@@ -36,13 +36,18 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - name: Prepare iOS source
+      - name: Prepare verified Hijri 6.11 source
         run: |
           set -euo pipefail
-          if [[ -f Hijri-5.16-iPhone-iPad-Xcode.zip ]]; then
-            unzip -oq Hijri-5.16-iPhone-iPad-Xcode.zip 'Hijri-iOS/*'
-          fi
-          test -s Hijri-iOS/Hijri.xcodeproj/project.pbxproj
+          archive="Hijri-5.16-iPhone-iPad-Xcode.zip"
+          echo "38816b81fceb0f5a09840926a682976b38e62d61c10e9df61b501355c7543341  $archive" | shasum -a 256 -c -
+          stage="$(mktemp -d)"
+          unzip -oq "$archive" 'Hijri-iOS/*' -d "$stage"
+          mv Hijri-iOS "$stage/original"
+          mv "$stage/Hijri-iOS" Hijri-iOS
+          grep -F 'MARKETING_VERSION = "6.11";' Hijri-iOS/Hijri.xcodeproj/project.pbxproj
+          test -s Hijri-iOS/Hijri/Assets.xcassets/AppIcon.appiconset/Hijri.png
+          test -s Hijri-iOS/Hijri/Assets.xcassets/WelcomeCalendar.imageset/welcome_calendar.jpg
       - name: Validate project and calendar rules
         run: |
           xcodebuild -version
@@ -91,6 +96,18 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
+      - name: Prepare verified Hijri 6.11 source
+        run: |
+          set -euo pipefail
+          archive="Hijri-5.16-iPhone-iPad-Xcode.zip"
+          echo "38816b81fceb0f5a09840926a682976b38e62d61c10e9df61b501355c7543341  $archive" | shasum -a 256 -c -
+          stage="$(mktemp -d)"
+          unzip -oq "$archive" 'Hijri-iOS/*' -d "$stage"
+          mv Hijri-iOS "$stage/original"
+          mv "$stage/Hijri-iOS" Hijri-iOS
+          grep -F 'MARKETING_VERSION = "6.11";' Hijri-iOS/Hijri.xcodeproj/project.pbxproj
+          test -s Hijri-iOS/Hijri/Assets.xcassets/AppIcon.appiconset/Hijri.png
+          test -s Hijri-iOS/Hijri/Assets.xcassets/WelcomeCalendar.imageset/welcome_calendar.jpg
       - name: Build and launch on the simulator
         run: bash Hijri-iOS/Checks/run-simulator-checks.sh
       - name: Save theme screenshots
@@ -113,13 +130,18 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - name: Prepare iOS source
+      - name: Prepare verified Hijri 6.11 source
         run: |
           set -euo pipefail
-          if [[ -f Hijri-5.16-iPhone-iPad-Xcode.zip ]]; then
-            unzip -oq Hijri-5.16-iPhone-iPad-Xcode.zip 'Hijri-iOS/*'
-          fi
-          test -s Hijri-iOS/Hijri.xcodeproj/project.pbxproj
+          archive="Hijri-5.16-iPhone-iPad-Xcode.zip"
+          echo "38816b81fceb0f5a09840926a682976b38e62d61c10e9df61b501355c7543341  $archive" | shasum -a 256 -c -
+          stage="$(mktemp -d)"
+          unzip -oq "$archive" 'Hijri-iOS/*' -d "$stage"
+          mv Hijri-iOS "$stage/original"
+          mv "$stage/Hijri-iOS" Hijri-iOS
+          grep -F 'MARKETING_VERSION = "6.11";' Hijri-iOS/Hijri.xcodeproj/project.pbxproj
+          test -s Hijri-iOS/Hijri/Assets.xcassets/AppIcon.appiconset/Hijri.png
+          test -s Hijri-iOS/Hijri/Assets.xcassets/WelcomeCalendar.imageset/welcome_calendar.jpg
       - name: Sign and export with Apple Developer
         env:
           APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
