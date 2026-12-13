@@ -45,6 +45,9 @@ jobs:
           unzip -oq "$archive" 'Hijri-iOS/*' -d "$stage"
           mv Hijri-iOS "$stage/original"
           mv "$stage/Hijri-iOS" Hijri-iOS
+          app_info=Hijri-iOS/Hijri/Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName هجري السعوديه" "$app_info"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$app_info")" = "هجري السعوديه"
           grep -F 'MARKETING_VERSION = "6.11";' Hijri-iOS/Hijri.xcodeproj/project.pbxproj
           test -s Hijri-iOS/Hijri/Assets.xcassets/AppIcon.appiconset/Hijri.png
           test -s Hijri-iOS/Hijri/Assets.xcassets/WelcomeCalendar.imageset/welcome_calendar.jpg
@@ -105,6 +108,9 @@ jobs:
           unzip -oq "$archive" 'Hijri-iOS/*' -d "$stage"
           mv Hijri-iOS "$stage/original"
           mv "$stage/Hijri-iOS" Hijri-iOS
+          app_info=Hijri-iOS/Hijri/Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName هجري السعوديه" "$app_info"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$app_info")" = "هجري السعوديه"
           grep -F 'MARKETING_VERSION = "6.11";' Hijri-iOS/Hijri.xcodeproj/project.pbxproj
           test -s Hijri-iOS/Hijri/Assets.xcassets/AppIcon.appiconset/Hijri.png
           test -s Hijri-iOS/Hijri/Assets.xcassets/WelcomeCalendar.imageset/welcome_calendar.jpg
@@ -139,6 +145,9 @@ jobs:
           unzip -oq "$archive" 'Hijri-iOS/*' -d "$stage"
           mv Hijri-iOS "$stage/original"
           mv "$stage/Hijri-iOS" Hijri-iOS
+          app_info=Hijri-iOS/Hijri/Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName هجري السعوديه" "$app_info"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$app_info")" = "هجري السعوديه"
           grep -F 'MARKETING_VERSION = "6.11";' Hijri-iOS/Hijri.xcodeproj/project.pbxproj
           test -s Hijri-iOS/Hijri/Assets.xcassets/AppIcon.appiconset/Hijri.png
           test -s Hijri-iOS/Hijri/Assets.xcassets/WelcomeCalendar.imageset/welcome_calendar.jpg
@@ -165,6 +174,9 @@ jobs:
           printf '%s\n' "$ASC_PRIVATE_KEY" > "$ASC_KEY_PATH"
           unset ASC_PRIVATE_KEY
           bash Hijri-iOS/export-ipa.sh "$APPLE_TEAM_ID" "$HIJRI_BUNDLE_ID"
+          built_ipa=(Hijri-iOS/build/export.*/ipa/Hijri.ipa)
+          test "${#built_ipa[@]}" -eq 1
+          python3 -c 'import plistlib,sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); p=plistlib.loads(z.read("Payload/Hijri.app/Info.plist")); assert p["CFBundleDisplayName"]=="هجري السعوديه" and p["CFBundleShortVersionString"]=="6.11" and p["CFBundleVersion"]==sys.argv[2] and p["CFBundleIdentifier"]==sys.argv[3], "Unexpected app name, version, build or bundle identifier"' "${built_ipa[0]}" "$HIJRI_BUILD_NUMBER" "$HIJRI_BUNDLE_ID"
           if [[ "$UPLOAD_TESTFLIGHT" == true ]]; then
             ipa_files=(Hijri-iOS/build/export.*/ipa/Hijri.ipa)
             test "${#ipa_files[@]}" -eq 1
