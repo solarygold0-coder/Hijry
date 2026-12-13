@@ -382,12 +382,6 @@ private struct WheelColumn: View {
                                     .offset(y: CGFloat(offset) * 25 * scale)
                             }
                         }
-                    } else {
-                        VStack {
-                            Image(systemName: "arrowtriangle.up.fill")
-                            Spacer()
-                            Image(systemName: "arrowtriangle.down.fill")
-                        }.font(.system(size: 10)).foregroundStyle(palette.accent).padding(.vertical, 2)
                     }
                     Text(text(value)).font(.system(size: min(22, max(14, numberSize - 4)), weight: .bold))
                         .lineLimit(1).minimumScaleFactor(0.55).padding(.horizontal, 3)
